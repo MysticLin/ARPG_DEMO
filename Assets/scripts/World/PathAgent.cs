@@ -21,20 +21,37 @@ public class PathAgent : MonoBehaviour
         if (pathfinding == null)
             pathfinding = FindObjectOfType<PathfindingService>(true);
     }
-    public void SetDestination(Vector2 target)
+    public bool TrySetDestination(Vector2 target)
     {
-        if (pathfinding == null) return;
-        if (HasPath && (target - destination).sqrMagnitude < repathDistance * repathDistance)
-            return;
-        GridPathfinder2D finder = pathfinding.GetPathfinder(elevationLevel);
-        if(finder==null)return;
+        if (pathfinding == null)
+            return false;
+
+        if (HasPath &&
+            (target - destination).sqrMagnitude <
+            repathDistance * repathDistance)
+            return true;
+
+        GridPathfinder2D finder =
+            pathfinding.GetPathfinder(elevationLevel);
+
+        if (finder == null)
+            return false;
+
         destination = target;
+
         if (!finder.TryFindPath(transform.position, target, path))
         {
             Stop();
-            return;
+            return false;
         }
+
         pathIndex = 0;
+        return true;
+    }
+
+    public void SetDestination(Vector2 target)
+    {
+        TrySetDestination(target);
     }
     public void Stop()
     {

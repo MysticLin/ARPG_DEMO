@@ -55,6 +55,9 @@ public class NPC_Patro : MonoBehaviour
 
     private void StartPatrol()
     {
+        isPaused = false;
+        StopAllCoroutines();
+
         if (partorlPoints == null || partorlPoints.Length == 0)
             return;
 
@@ -68,6 +71,12 @@ public class NPC_Patro : MonoBehaviour
 
         pathAgent.SetDestination(target);
         UpdateFacing(pathAgent.currentDirection);
+
+        if (!pathAgent.HasPath)
+        {
+            StartPatrol();
+            return;
+        }
 
         if (Vector2.Distance(transform.position, target) < 0.2f)
         {
@@ -97,17 +106,33 @@ public class NPC_Patro : MonoBehaviour
             yield break;
         }
 
-        currentPatrolIndex =
-            (currentPatrolIndex + 1) % partorlPoints.Length;
+        bool found = false;
 
-        target = partorlPoints[currentPatrolIndex];
+        for (int i = 0; i < partorlPoints.Length; i++)
+        {
+            currentPatrolIndex =
+                (currentPatrolIndex + 1) % partorlPoints.Length;
+
+            target = partorlPoints[currentPatrolIndex];
+
+            if (pathAgent == null ||
+                pathAgent.TrySetDestination(target))
+            {
+                found = true;
+                break;
+            }
+        }
+
+        if (!found)
+        {
+            isPaused = false;
+            yield break;
+        }
+
         isPaused = false;
 
         if (anim != null)
             anim.Play("Move");
-
-        if (pathAgent != null)
-            pathAgent.SetDestination(target);
     }
 
     private void UpdateFacing(Vector2 direction)

@@ -60,6 +60,8 @@ public class NPC_Wander : MonoBehaviour
 
     private void StartWander()
     {
+        isPaused = false;
+        StopAllCoroutines();
         StartCoroutine(PauseAndPickNewDestination());
     }
 
@@ -70,6 +72,12 @@ public class NPC_Wander : MonoBehaviour
 
         pathAgent.SetDestination(target);
         UpdateFacing(pathAgent.currentDirection);
+
+        if (!pathAgent.HasPath)
+        {
+            StartWander();
+            return;
+        }
 
         if (Vector2.Distance(transform.position, target) < 0.2f)
         {
@@ -93,14 +101,30 @@ public class NPC_Wander : MonoBehaviour
 
         yield return new WaitForSeconds(pauseDuration);
 
-        target = GetRandomTarget();
+        bool found = false;
+
+        for (int i = 0; i < 10; i++)
+        {
+            Vector2 candidate = GetRandomTarget();
+
+            if (pathAgent == null ||
+                pathAgent.TrySetDestination(candidate))
+            {
+                target = candidate;
+                found = true;
+                break;
+            }
+        }
+
+        if (!found)
+        {
+            target = transform.position;
+        }
+
         isPaused = false;
 
         if (anim != null)
             anim.Play("Move");
-
-        if (pathAgent != null)
-            pathAgent.SetDestination(target);
     }
 
     public void OnCollisionEnter2D(Collision2D collision)

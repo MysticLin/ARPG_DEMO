@@ -98,6 +98,9 @@ public class GridPathfinder2D : MonoBehaviour
     }
     private static int Distance(Vector3Int a,Vector3Int b)
     {
-        return Mathf.Abs(a.x - b.x) + Mathf.Abs(a.y - b.y);
+        // 直走和斜走都花 1 步，启发式必须用切比雪夫距离。
+        return Mathf.Max(
+            Mathf.Abs(a.x - b.x),
+            Mathf.Abs(a.y - b.y));
     }
 }

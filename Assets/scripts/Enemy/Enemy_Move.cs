@@ -44,6 +44,16 @@ public class Enemy_Move : MonoBehaviour
     private float lostTimer;
     private float idleTimer;
     private float patrolWaitTimer;
+    private bool patrolPathFailed;
+    private float patrolRetryTimer;
+    private bool returnPathFailed;
+    private float returnRetryTimer;
+
+    private Vector2 failedChaseTarget;
+    private float failedChaseCooldown;
+    private const float FailedChaseRetryTime = 0.8f;
+    private const float FailedTargetTolerance = 0.75f;
+
     private int facingDirection = -1;
     public int FacingDirection => facingDirection;
     private void Awake()
@@ -85,6 +95,10 @@ public class Enemy_Move : MonoBehaviour
             return;
         if(attackCooldown>0f)
             attackCooldownTimer-=Time.deltaTime;
+
+        if (failedChaseCooldown > 0f)
+            failedChaseCooldown -= Time.deltaTime;
+
         CheckForPlayer();
         switch (enemyState)
         {
@@ -98,6 +112,17 @@ public class Enemy_Move : MonoBehaviour
 
             case EnemyState.Chasing:
                 Chase();
+                break;
+
+            case EnemyState.Searching:
+                pathAgent.Stop();
+                searchTimer += Time.deltaTime;
+
+                if (searchTimer >= 1f)
+                {
+                    hasLastSeen = false;
+                    ChangeState(EnemyState.Returning);
+                }
                 break;
 
             case EnemyState.Attacking:
@@ -128,21 +153,47 @@ public class Enemy_Move : MonoBehaviour
     }
     private void Patrol()
     {
+        if (patrolPathFailed)
+        {
+            patrolRetryTimer += Time.deltaTime;
+
+            if (patrolRetryTimer < patrolWaitTime)
+                return;
+
+            patrolRetryTimer = 0f;
+            PickPatrolTarget();
+            return;
+        }
+
         if (Vector2.Distance(transform.position, patrolTarget) <= 0.2f)
         {
             pathAgent.Stop();
             patrolWaitTimer += Time.deltaTime;
+
             if (patrolWaitTimer >= patrolWaitTime)
             {
                 patrolWaitTimer = 0f;
                 PickPatrolTarget();
             }
+
             return;
         }
-        MoveTo(patrolTarget);
+
+        if (!pathAgent.HasPath)
+        {
+            pathAgent.Stop();
+            patrolPathFailed = true;
+            patrolRetryTimer = 0f;
+        }
     }
     private void Chase()
     {
+        if (pathAgent == null)
+        {
+            ChangeState(EnemyState.Returning);
+            return;
+        }
+
         if (player != null)
         {
             float distance = Vector2.Distance(transform.position, player.position);
@@ -156,36 +207,76 @@ public class Enemy_Move : MonoBehaviour
                 }
                 return;
             }
-            pathAgent.SetDestination(player.position);
+
+            if (!pathAgent.TrySetDestination(player.position))
+            {
+                failedChaseTarget = player.position;
+                failedChaseCooldown = FailedChaseRetryTime;
+                player = null;
+                hasLastSeen = false;
+                ChangeState(EnemyState.Returning);
+                return;
+            }
+
             searchTimer = 0f;
             return;
         }
+
         if (hasLastSeen)
         {
-            pathAgent.SetDestination(lastSeenPosition);
+            if (!pathAgent.TrySetDestination(lastSeenPosition))
+            {
+                failedChaseTarget = lastSeenPosition;
+                failedChaseCooldown = FailedChaseRetryTime;
+                hasLastSeen = false;
+                ChangeState(EnemyState.Returning);
+                return;
+            }
+
             if (Vector2.Distance(transform.position, lastSeenPosition) <= 0.3f)
             {
                 pathAgent.Stop();
-                searchTimer += Time.deltaTime;
-                if (searchTimer >= 1f)
-                {
-                    hasLastSeen = false;
-                    ChangeState(EnemyState.Returning);
-                }
+                ChangeState(EnemyState.Searching);
             }
+
             return;
         }
+
         ChangeState(EnemyState.Returning);
     }
     private void ReturnHome()
     {
-        if (Vector2.Distance(transform.position, homePosition) <= 0.3f)
+        if (pathAgent == null)
         {
-            pathAgent.Stop();
             ChangeState(EnemyState.Idle);
             return;
         }
-        pathAgent.SetDestination(homePosition);
+
+        if (Vector2.Distance(transform.position, homePosition) <= 0.3f)
+        {
+            pathAgent.Stop();
+            returnPathFailed = false;
+            returnRetryTimer = 0f;
+            ChangeState(EnemyState.Idle);
+            return;
+        }
+
+        if (returnPathFailed)
+        {
+            returnRetryTimer += Time.deltaTime;
+
+            if (returnRetryTimer < 1f)
+                return;
+
+            returnRetryTimer = 0f;
+        }
+
+        if (!pathAgent.TrySetDestination(homePosition))
+        {
+            returnPathFailed = true;
+            returnRetryTimer = 0f;
+            pathAgent.Stop();
+        }
     }
     private void MoveTo(Vector2 target)
     {
@@ -210,8 +301,34 @@ public class Enemy_Move : MonoBehaviour
     }
     private void PickPatrolTarget()
     {
-        patrolTarget = homePosition + Random.insideUnitCircle * patrolRadius;
+        patrolPathFailed = false;
+        patrolRetryTimer = 0f;
+
+        if (pathAgent == null)
+        {
+            patrolTarget = homePosition;
+            patrolPathFailed = true;
+            return;
+        }
+
+        for (int i = 0; i < 10; i++)
+        {
+            Vector2 candidate =
+                homePosition +
+                Random.insideUnitCircle * patrolRadius;
+
+            if (pathAgent.TrySetDestination(candidate))
+            {
+                patrolTarget = candidate;
+                patrolWaitTimer = 0f;
+                return;
+            }
+        }
+
+        patrolTarget = homePosition;
         patrolWaitTimer = 0f;
+        patrolPathFailed = true;
+        pathAgent.Stop();
     }
     public void SetSpeedMultiplier(float value)
     {
@@ -231,6 +348,7 @@ public class Enemy_Move : MonoBehaviour
             playerDetectRange, hits, playerMark);
         if (count == 0)
         {
+            player = null;
             OnPlayerLost();
             return;
         }
@@ -242,6 +360,15 @@ public class Enemy_Move : MonoBehaviour
             if (playerMove == null) continue;
             if (playerMove.CurrentElevation != elevationLevel) continue;
             if (!HasLineOfSight(candidate)) continue;
+
+            Vector2 candidatePosition = candidate.position;
+
+            if (failedChaseCooldown > 0f &&
+                (candidatePosition - failedChaseTarget).sqrMagnitude <
+                FailedTargetTolerance * FailedTargetTolerance)
+                continue;
+
+            failedChaseCooldown = 0f;
             player=candidate;
             lastSeenPosition=candidate.position;
             hasLastSeen=true;
@@ -265,12 +392,17 @@ public class Enemy_Move : MonoBehaviour
             ChangeState(EnemyState.Chasing);
             return;
         }
+        player = null;
         OnPlayerLost();
     }
     private void OnPlayerLost()
     {
         if (enemyState == EnemyState.Attacking)
             return;
+
+        if (enemyState == EnemyState.Searching)
+            return;
+
         lostTimer += Time.deltaTime;
         if (lostTimer < loseTargetTime)
             return;
@@ -313,6 +445,17 @@ public class Enemy_Move : MonoBehaviour
             anim.SetBool("isAttacking", false);
         }
         enemyState= newstate;
+        if (newstate == EnemyState.Knockback && pathAgent != null)
+            pathAgent.Stop();
+        if (newstate == EnemyState.Returning)
+        {
+            returnPathFailed = false;
+            returnRetryTimer = 0f;
+        }
+        if (newstate == EnemyState.Searching)
+        {
+            searchTimer = 0f;
+        }
         if (newstate == EnemyState.Idle)
         {
             idleTimer = 0;
@@ -321,7 +464,8 @@ public class Enemy_Move : MonoBehaviour
         }
         if (anim != null)
         {
-            if (newstate == EnemyState.Idle)
+            if (newstate == EnemyState.Idle ||
+                newstate == EnemyState.Searching)
                 anim.SetBool("isIdle", true);
             else if (newstate == EnemyState.Chasing || newstate == EnemyState.Patrolling
                 || newstate == EnemyState.Returning)
@@ -339,6 +483,7 @@ public class Enemy_Move : MonoBehaviour
         hasLastSeen = false;
         lostTimer = 0f;
         searchTimer = 0f;
+        failedChaseCooldown = 0f;
         if (pathAgent != null)
             pathAgent.Stop();
         ChangeState(EnemyState.Returning);
@@ -365,4 +510,5 @@ public enum EnemyState{
     Knockback,
     Returning,
     Patrolling,
+    Searching,
 }
