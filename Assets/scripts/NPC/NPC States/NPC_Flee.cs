@@ -56,7 +56,16 @@ public class NPC_Flee : MonoBehaviour
             if (manager.currentState != NPCState.Flee)
                 manager.SwitchState(NPCState.Flee);
 
-            TryFlee();
+            if (pathAgent.IsStuck)
+            {
+                pathAgent.Stop();
+                TryFlee();
+            }
+            else
+            {
+                TryFlee();
+            }
+
             UpdateFacing(pathAgent.currentDirection);
             UpdateAnimation();
         }

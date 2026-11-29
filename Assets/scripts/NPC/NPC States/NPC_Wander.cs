@@ -70,6 +70,13 @@ public class NPC_Wander : MonoBehaviour
         if (isPaused || pathAgent == null)
             return;
 
+        if (pathAgent.IsStuck)
+        {
+            pathAgent.Stop();
+            StartWander();
+            return;
+        }
+
         pathAgent.SetDestination(target);
         UpdateFacing(pathAgent.currentDirection);
 

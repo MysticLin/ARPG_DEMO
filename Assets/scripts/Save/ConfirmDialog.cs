@@ -12,6 +12,7 @@ public class ConfirmDialog : MonoBehaviour
     private Action onConfirm;
     private void Awake()
     {
+        transform.localScale = Vector3.one;
         confirmButton.onClick.AddListener(Confirm);
         cancelButton.onClick.AddListener(Cancel);
         Hide();

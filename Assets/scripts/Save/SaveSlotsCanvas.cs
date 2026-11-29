@@ -6,6 +6,10 @@ public class SaveSlotsCanvas : MonoBehaviour
     [SerializeField] private GameObject bootMenuCanvas;
     [SerializeField] private ConfirmDialog confirmDialog;
     private bool bound;
+    private void Awake()
+    {
+        transform.localScale = Vector3.one;
+    }
     private void OnEnable()
     {
         if(SaveManager.Instance==null)
@@ -59,6 +63,9 @@ public class SaveSlotsCanvas : MonoBehaviour
     public void OnslotClicked(int slot)
     {
         if (SaveManager.Instance == null) return;
+
+        RestoreBootHud();
+
         if (SaveManager.Instance.HasSaveInSlot(slot))
         {
             SaveManager.Instance.LoadAndReload(slot);
@@ -70,5 +77,14 @@ public class SaveSlotsCanvas : MonoBehaviour
             SceneLoader.Instance.LoadScene("RPG", "Boot");
         else
             UnityEngine.SceneManagement.SceneManager.LoadScene("RPG");
+    }
+
+    private void RestoreBootHud()
+    {
+        BootMenu bootMenu = bootMenuCanvas != null
+            ? bootMenuCanvas.GetComponent<BootMenu>()
+            : FindObjectOfType<BootMenu>(true);
+
+        bootMenu?.RestoreForGameplay();
     }
 }

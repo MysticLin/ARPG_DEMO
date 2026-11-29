@@ -69,6 +69,13 @@ public class NPC_Patro : MonoBehaviour
         if (isPaused || pathAgent == null)
             return;
 
+        if (pathAgent.IsStuck)
+        {
+            pathAgent.Stop();
+            StartPatrol();
+            return;
+        }
+
         pathAgent.SetDestination(target);
         UpdateFacing(pathAgent.currentDirection);
 

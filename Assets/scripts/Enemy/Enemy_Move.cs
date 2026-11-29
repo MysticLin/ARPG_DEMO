@@ -175,6 +175,14 @@ public class Enemy_Move : MonoBehaviour
             return;
         }
 
+        if (pathAgent.IsStuck)
+        {
+            pathAgent.Stop();
+            patrolPathFailed = true;
+            patrolRetryTimer = 0f;
+            return;
+        }
+
         if (Vector2.Distance(transform.position, patrolTarget) <= 0.2f)
         {
             pathAgent.Stop();

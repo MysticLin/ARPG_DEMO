@@ -6,6 +6,8 @@ public class BootLoader : MonoBehaviour
     [SerializeField] private string firstScene = "RPG";
     private void Start()
     {
+        FindObjectOfType<BootMenu>()?.RestoreForGameplay();
+
         if (SaveManager.Instance != null && SaveManager.Instance.HasSave)
         {
             SaveManager.Instance.RequestApplyAfterLoad();
