@@ -4,48 +4,103 @@ public class NPCManager : MonoBehaviour
 {
     public NPCState currentState;
     public NPCState defaultState;
+
     public NPC_Patro patrol;
     public NPC_Wander wander;
     public NPC_Talk talk;
+    public NPC_Flee flee;
+
+    public PathAgent pathAgent;
+    public Animator anim;
 
     private Rigidbody2D rb;
-    public Animator anim;
-    void Start()
+    private bool initialized;
+
+    private void Awake()
     {
-        defaultState = currentState;
         rb = GetComponent<Rigidbody2D>();
-        SwitchState(currentState);
-      
-        
+
+        if (patrol == null)
+            patrol = GetComponent<NPC_Patro>();
+
+        if (wander == null)
+            wander = GetComponent<NPC_Wander>();
+
+        if (talk == null)
+            talk = GetComponent<NPC_Talk>();
+
+        if (flee == null)
+            flee = GetComponent<NPC_Flee>();
+
+        if (pathAgent == null)
+            pathAgent = GetComponent<PathAgent>();
+
+        if (pathAgent == null)
+            pathAgent = gameObject.AddComponent<PathAgent>();
     }
+
+    private void Start()
+    {
+        initialized = true;
+        defaultState = currentState;
+
+        if (defaultState == NPCState.Flee)
+            defaultState = NPCState.Patrol;
+
+        SwitchState(currentState);
+    }
+
     public void SwitchState(NPCState newState)
     {
-        if (newState == NPCState.Idle)
-        {
-            rb.velocity = Vector2.zero;
-            anim.Play("Idle");
-        }
         currentState = newState;
-        patrol.enabled=newState==NPCState.Patrol;
-        wander.enabled=newState==NPCState.Wander;
-        talk.enabled=newState==NPCState.Talk;
-      
+
+        if (rb != null && newState == NPCState.Idle)
+            rb.velocity = Vector2.zero;
+
+        if (anim != null && newState == NPCState.Idle)
+            anim.Play("Idle");
+
+        if (patrol != null)
+            patrol.enabled = newState == NPCState.Patrol;
+
+        if (wander != null)
+            wander.enabled = newState == NPCState.Wander;
+
+        if (talk != null)
+            talk.enabled = newState == NPCState.Talk;
+
+        // Flee 组件保持启用，由它自己检测危险并切换状态。
+        if (flee != null)
+            flee.enabled = true;
+
+        if (pathAgent != null && newState != NPCState.Flee)
+        {
+            if (newState == NPCState.Idle || newState == NPCState.Talk)
+                pathAgent.Stop();
+        }
     }
-    public void OnTriggerEnter2D(Collider2D collision)
+
+    public bool IsInitialized => initialized;
+
+    private void OnTriggerEnter2D(Collider2D collision)
     {
         if (collision.CompareTag("Player"))
             SwitchState(NPCState.Talk);
     }
-    public void OnTriggerExit2D(Collider2D collision)
+
+    private void OnTriggerExit2D(Collider2D collision)
     {
         if (collision.CompareTag("Player"))
             SwitchState(defaultState);
     }
 }
-public enum NPCState{
+
+public enum NPCState
+{
     Default,
     Idle,
     Patrol,
     Wander,
     Talk,
+    Flee,
 }

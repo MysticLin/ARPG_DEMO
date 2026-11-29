@@ -69,6 +69,9 @@ public class Enemy_Health : MonoBehaviour
     public void HandleDead()
     {
         if(rb!=null)rb.velocity=Vector2.zero;
+        PathAgent pathAgent = GetComponent<PathAgent>();
+        if (pathAgent != null)
+            pathAgent.Stop();
         if(combat!=null)combat.enabled = false;
         if(move!=null)move.enabled = false;
         if (knock != null)
