@@ -3,47 +3,120 @@ using UnityEngine;
 
 public class NPC_Patro : MonoBehaviour
 {
-    public float speed = 2;
+    public float speed = 2f;
     public Vector2[] partorlPoints;
     public float pauseDuration = 1.5f;
-    private bool isPasued;
+
+    public PathAgent pathAgent;
+
+    private bool isPaused;
+    private bool initialized;
     private Vector2 target;
     private int currentPatrolIndex;
-    private Rigidbody2D rb;
     private Animator anim;
-   
-    void Start()
+
+    private void Awake()
     {
-        rb= GetComponent<Rigidbody2D>();
         anim = GetComponentInChildren<Animator>();
-        StartCoroutine(SetPatorlPoint());
+
+        if (pathAgent == null)
+            pathAgent = GetComponent<PathAgent>();
+
+        if (pathAgent != null)
+            pathAgent.speed = speed;
     }
 
-   
-    void Update()
+    private void Start()
     {
-        if (isPasued)
-        {
-            rb.velocity= Vector2.zero;
+        if (pathAgent == null)
+            pathAgent = GetComponent<PathAgent>();
+
+        if (pathAgent != null)
+            pathAgent.speed = speed;
+
+        initialized = true;
+        StartPatrol();
+    }
+
+    private void OnEnable()
+    {
+        if (initialized)
+            StartPatrol();
+    }
+
+    private void OnDisable()
+    {
+        StopAllCoroutines();
+        isPaused = true;
+
+        if (pathAgent != null)
+            pathAgent.Stop();
+    }
+
+    private void StartPatrol()
+    {
+        if (partorlPoints == null || partorlPoints.Length == 0)
             return;
-        }
-        Vector2 direction=(target-(Vector2)transform.position).normalized;
-        if (direction.x < 0 && transform.localScale.x > 0 || direction.x > 0 && transform.localScale.x < 0)
-            transform.localScale = new Vector3(transform.localScale.x * -1, transform.localScale.y, transform.localScale.z);
-        rb.velocity=direction*speed;
-        if (Vector2.Distance(transform.position, target) < 0.1f)
+
+        StartCoroutine(SetPatrolPoint());
+    }
+
+    private void Update()
+    {
+        if (isPaused || pathAgent == null)
+            return;
+
+        pathAgent.SetDestination(target);
+        UpdateFacing(pathAgent.currentDirection);
+
+        if (Vector2.Distance(transform.position, target) < 0.2f)
         {
-            StartCoroutine(SetPatorlPoint());
+            pathAgent.Stop();
+            StartCoroutine(SetPatrolPoint());
         }
     }
-   IEnumerator SetPatorlPoint()
+
+    private IEnumerator SetPatrolPoint()
     {
-        isPasued= true;
-        anim.Play("Idle");
+        if (isPaused)
+            yield break;
+
+        isPaused = true;
+
+        if (pathAgent != null)
+            pathAgent.Stop();
+
+        if (anim != null)
+            anim.Play("Idle");
+
         yield return new WaitForSeconds(pauseDuration);
-        currentPatrolIndex=(currentPatrolIndex+1)%partorlPoints.Length;
-        target=partorlPoints[currentPatrolIndex];
-        isPasued = false;
-        anim.Play("Move");
+
+        if (partorlPoints == null || partorlPoints.Length == 0)
+        {
+            isPaused = false;
+            yield break;
+        }
+
+        currentPatrolIndex =
+            (currentPatrolIndex + 1) % partorlPoints.Length;
+
+        target = partorlPoints[currentPatrolIndex];
+        isPaused = false;
+
+        if (anim != null)
+            anim.Play("Move");
+
+        if (pathAgent != null)
+            pathAgent.SetDestination(target);
+    }
+
+    private void UpdateFacing(Vector2 direction)
+    {
+        if (Mathf.Abs(direction.x) < 0.01f)
+            return;
+
+        Vector3 scale = transform.localScale;
+        scale.x = Mathf.Abs(scale.x) * (direction.x < 0f ? -1f : 1f);
+        transform.localScale = scale;
     }
 }

@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.UI;
 
 
 public class Enemy_Move : MonoBehaviour
@@ -28,6 +27,11 @@ public class Enemy_Move : MonoBehaviour
     [Header("视觉")]
     [SerializeField] private SpriteRenderer[] visuals;
     private readonly Collider2D[] hits = new Collider2D[4];
+    [SerializeField] private PathAgent pathAgent;
+    [Header("追击到最后可见位置")]
+    private Vector2 lastSeenPosition;
+    private bool hasLastSeen;
+    private float searchTimer;
 
     private EnemyState enemyState;
     private Rigidbody2D rb;
@@ -67,6 +71,13 @@ public class Enemy_Move : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         anim= GetComponent<Animator>();
         ChangeState(EnemyState.Idle);
+        if (pathAgent == null)
+            pathAgent = GetComponent<PathAgent>();
+        if (pathAgent != null)
+        {
+            pathAgent.elevationLevel = elevationLevel;
+            pathAgent.speed=speed;
+        }
     }
     private void Update()
     {
@@ -90,8 +101,7 @@ public class Enemy_Move : MonoBehaviour
                 break;
 
             case EnemyState.Attacking:
-                if (rb != null)
-                    rb.velocity = Vector2.zero;
+                pathAgent.Stop();
                 if (Time.unscaledTime >= attackStateEndTime)
                     ChangeState(EnemyState.Idle);
                 break;
@@ -100,11 +110,15 @@ public class Enemy_Move : MonoBehaviour
                 ReturnHome();
                 break;
         }
+        if (pathAgent != null &&
+    pathAgent.currentDirection.sqrMagnitude > 0.0001f)
+        {
+            SetFacing(pathAgent.currentDirection.x);
+        }
     }
     private void Idle()
     {
-        if(rb!=null)
-            rb.velocity = Vector2.zero;
+        pathAgent.Stop();
         idleTimer += Time.deltaTime;
         if (idleTimer >= idleTime)
         {
@@ -116,8 +130,7 @@ public class Enemy_Move : MonoBehaviour
     {
         if (Vector2.Distance(transform.position, patrolTarget) <= 0.2f)
         {
-            if (rb != null)
-                rb.velocity = Vector2.zero;
+            pathAgent.Stop();
             patrolWaitTimer += Time.deltaTime;
             if (patrolWaitTimer >= patrolWaitTime)
             {
@@ -130,52 +143,54 @@ public class Enemy_Move : MonoBehaviour
     }
     private void Chase()
     {
-        if (player == null)
+        if (player != null)
         {
-            ChangeState(EnemyState.Returning);
-            return;
-        }
-        float distance = Vector2.Distance(transform.position, player.position);
-        if (distance <= attackRange)
-        {
-            if(rb!=null)
-                rb.velocity = Vector2.zero;
-            if (attackCooldownTimer <= 0f)
+            float distance = Vector2.Distance(transform.position, player.position);
+            if (distance <= attackRange)
             {
-                attackCooldownTimer = attackCooldown;
-                ChangeState(EnemyState.Attacking);
+                pathAgent.Stop();
+                if (attackCooldownTimer <= 0f)
+                {
+                    attackCooldownTimer = attackCooldown;
+                    ChangeState(EnemyState.Attacking);
+                }
+                return;
             }
-            else
-                ChangeState(EnemyState.Idle);
+            pathAgent.SetDestination(player.position);
+            searchTimer = 0f;
             return;
         }
-        MoveTo(player.position);
+        if (hasLastSeen)
+        {
+            pathAgent.SetDestination(lastSeenPosition);
+            if (Vector2.Distance(transform.position, lastSeenPosition) <= 0.3f)
+            {
+                pathAgent.Stop();
+                searchTimer += Time.deltaTime;
+                if (searchTimer >= 1f)
+                {
+                    hasLastSeen = false;
+                    ChangeState(EnemyState.Returning);
+                }
+            }
+            return;
+        }
+        ChangeState(EnemyState.Returning);
     }
     private void ReturnHome()
     {
         if (Vector2.Distance(transform.position, homePosition) <= 0.3f)
         {
-            if(rb!=null)
-               rb.velocity = Vector2.zero;
+            pathAgent.Stop();
             ChangeState(EnemyState.Idle);
             return;
         }
-        MoveTo(homePosition);
+        pathAgent.SetDestination(homePosition);
     }
     private void MoveTo(Vector2 target)
     {
-        Vector2 direction = target - (Vector2)transform.position;
-        if (direction.sqrMagnitude < 0.001f)
-        {
-            if (rb != null)
-                rb.velocity = Vector2.zero;
-            return;
-        }
-        direction.Normalize();
-        if (Mathf.Abs(direction.x) > 0.01f)
-            SetFacing(direction.x);
-        if (rb != null)
-            rb.velocity = direction * speed * speedMultiplier;
+        if(pathAgent!=null)
+            pathAgent.SetDestination(target);
     }
     private void SetFacing(float x)
     {
@@ -201,50 +216,56 @@ public class Enemy_Move : MonoBehaviour
     public void SetSpeedMultiplier(float value)
     {
         speedMultiplier = Mathf.Max(0.1f, value);
+        if (pathAgent != null)
+            pathAgent.SetSpeedMultiplier(speedMultiplier);
     }
     private void CheckForPlayer()
     {
-        if (detectionPoint == null)
+        if (detectionPoint == null) return;
+        if (StatsManager.Instance != null && StatsManager.Instance.isDead)
+        {
+            ClearTargetAndReturn();
             return;
-        int count = Physics2D.OverlapCircleNonAlloc(
-            detectionPoint.position, playerDetectRange, hits, playerMark);
+        }
+        int count = Physics2D.OverlapCircleNonAlloc(detectionPoint.position,
+            playerDetectRange, hits, playerMark);
         if (count == 0)
         {
             OnPlayerLost();
             return;
         }
-        Transform candidate=hits[0].transform;
-        Player_Move playerMove=candidate.GetComponentInParent<Player_Move>();
-        if (playerMove == null || playerMove.CurrentElevation != elevationLevel)
+        for(int i = 0; i < count; i++)
         {
-            OnPlayerLost();
-            return;
-        }
-        if (!HasLineOfSight(candidate))
-        {
-            OnPlayerLost();
-            return;
-        }
-        player=candidate;
-        lostTimer = 0;
-        if (enemyState == EnemyState.Attacking)
-            return;
-        float distance = Vector2.Distance(transform.position, player.position);
-        if (distance <= attackRange)
-        {
-            if (attackCooldownTimer <= 0f)
+            if (hits[i] == null) continue;
+            Transform candidate=hits[i].transform;
+            Player_Move playerMove = candidate.GetComponentInParent<Player_Move>();
+            if (playerMove == null) continue;
+            if (playerMove.CurrentElevation != elevationLevel) continue;
+            if (!HasLineOfSight(candidate)) continue;
+            player=candidate;
+            lastSeenPosition=candidate.position;
+            hasLastSeen=true;
+            lostTimer = 0;
+            searchTimer = 0;
+            if (enemyState == EnemyState.Attacking)
+                return;
+            float distance = Vector2.Distance(transform.position,player.position);
+            if (distance <= attackRange)
             {
-                attackCooldownTimer = attackCooldown;
-                ChangeState(EnemyState.Attacking);
+               if(pathAgent!=null)pathAgent.Stop();
+                if (attackCooldownTimer <= 0f)
+                {
+                    attackCooldownTimer = attackCooldown;
+                    ChangeState(EnemyState.Attacking);
+                }
+                else
+                    ChangeState(EnemyState.Idle);
+                return;
             }
-            else
-            {
-                rb.velocity = Vector2.zero;
-                ChangeState(EnemyState.Idle);
-            }
+            ChangeState(EnemyState.Chasing);
             return;
         }
-        ChangeState(EnemyState.Chasing);
+        OnPlayerLost();
     }
     private void OnPlayerLost()
     {
@@ -253,10 +274,14 @@ public class Enemy_Move : MonoBehaviour
         lostTimer += Time.deltaTime;
         if (lostTimer < loseTargetTime)
             return;
-        if (Vector2.Distance(transform.position, homePosition) > 0.5f)
+        player = null;
+        if (!hasLastSeen)
+        {
             ChangeState(EnemyState.Returning);
-        else
-            ChangeState(EnemyState.Idle);
+            return;
+        }
+        if(enemyState!=EnemyState.Chasing)
+            ChangeState(EnemyState.Chasing);
     }
 
     private bool HasLineOfSight(Transform target)
@@ -306,8 +331,17 @@ public class Enemy_Move : MonoBehaviour
                 anim.SetBool("isAttacking", true);
                 attackStateEndTime = Time.unscaledTime + 0.8f;
             }
-               
         }
+    }
+    private void ClearTargetAndReturn()
+    {
+        player = null;
+        hasLastSeen = false;
+        lostTimer = 0f;
+        searchTimer = 0f;
+        if (pathAgent != null)
+            pathAgent.Stop();
+        ChangeState(EnemyState.Returning);
     }
     private void OnDrawGizmosSelected()
     {

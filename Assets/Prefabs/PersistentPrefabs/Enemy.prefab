@@ -79,6 +79,7 @@ GameObject:
   - component: {fileID: 2724045290956477026}
   - component: {fileID: 7075572678803314994}
   - component: {fileID: 5550619403553903472}
+  - component: {fileID: -7111122519464077445}
   m_Layer: 6
   m_Name: Enemy
   m_TagString: Untagged
@@ -237,6 +238,7 @@ MonoBehaviour:
   playerLayer:
     serializedVersion: 2
     m_Bits: 8
+  enemyMove: {fileID: 0}
 --- !u!114 &8250569638248760389
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -267,6 +269,7 @@ MonoBehaviour:
   idleTime: 1.5
   elevationLevel: 0
   visuals: []
+  pathAgent: {fileID: -7111122519464077445}
 --- !u!95 &2724045290956477026
 Animator:
   serializedVersion: 5
@@ -317,6 +320,7 @@ MonoBehaviour:
   deadAnimTime: 0.6
   boneLifeTime: 1
   expReward: 3
+  enemyId: 
   StartMaxHealth: 5
   DestoryTime: 1.5
   anim: {fileID: 2724045290956477026}
@@ -337,3 +341,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5f39afb2673284f459f9a7c7d2827b5d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &-7111122519464077445
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7175779704025875140}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f39b9ddf1dd78b45961b988bdeb0ebd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  pathfinding: {fileID: 0}
+  elevationLevel: 0
+  speed: 2
+  arriveDistance: 0.1
+  repathDistance: 0.5
