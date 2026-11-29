@@ -60,6 +60,7 @@ public class SaveManager : MonoBehaviour
             spwanId = "",
             playerX = player.transform.position.x,
             playerY = player.transform.position.y,
+            playerElevation = player.GetComponent<Player_Move>()?.CurrentElevation ?? 0,
             currentHealth = stats.CurrentHealth,
             maxHealth = stats.MaxHealth,
             gold = inventory.gold,
@@ -145,7 +146,20 @@ public class SaveManager : MonoBehaviour
         applyOnNextLoad=false;
         GameObject player = GameObject.FindWithTag("Player");
         if (player != null)
-            player.transform.position = new Vector2(Data.playerX, Data.playerY);
+        {
+            Vector2 position = new Vector2(Data.playerX, Data.playerY);
+            player.transform.position = position;
+            if (player.TryGetComponent(out Rigidbody2D body))
+            {
+                body.position = position;
+                body.velocity = Vector2.zero;
+            }
+
+            if (player.TryGetComponent(out Player_Move movement))
+                Elevation_Entry.Restore(movement, Data.playerElevation);
+
+            Physics2D.SyncTransforms();
+        }
         if (StatsManager.Instance != null)
             StatsManager.Instance.RestoreHealth(Data.currentHealth, Data.maxHealth);
         if (Data.hasProgression)

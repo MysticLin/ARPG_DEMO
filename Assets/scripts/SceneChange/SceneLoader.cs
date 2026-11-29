@@ -40,6 +40,7 @@ public class SceneLoader : MonoBehaviour
     {
         GameObject player = GameObject.FindWithTag("Player");
         if (player == null) return;
+        player.GetComponent<Player_Move>()?.SetElevation(0);
         Rigidbody2D rb=player.GetComponent<Rigidbody2D>();
         if(rb!=null)
             rb.velocity = Vector2.zero;

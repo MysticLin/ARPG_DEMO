@@ -62,7 +62,7 @@ public class Player_Bow : MonoBehaviour
         Vector2 spawnPosition = (Vector2)launchPoint.position + dir * offset;
         Arrow arrow = arrowPool != null ? arrowPool.Get(spawnPosition) :
             Instantiate(arrowPrefab, spawnPosition, Quaternion.identity).GetComponent<Arrow>();
-        arrow.Init(shotDirection);
+        arrow.Init(shotDirection, playerMove.CurrentElevation);
         Collider2D arrowCollider = arrow.GetComponent<Collider2D>();
         if (playerCollider != null && arrowCollider != null)
             Physics2D.IgnoreCollision(playerCollider, arrowCollider, true);

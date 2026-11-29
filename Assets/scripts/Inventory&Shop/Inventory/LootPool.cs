@@ -18,20 +18,23 @@ public class LootPool : MonoBehaviour
         loot.Pool = this;
         return loot;    
     }
-    public Loot Get(ItemSO item,int quantity,Vector2 position)
+    public Loot Get(ItemSO item, int quantity, Vector2 position, int elevation = 0)
     {
         Loot loot=pool.Count>0?pool.Dequeue():Create();
-        loot.transform.SetParent(null);
-        loot.transform.position = position;
+        // The pool can live under a screen-space canvas with a different world scale.
+        Transform lootTransform = loot.transform;
+        lootTransform.SetParent(null, false);
+        lootTransform.SetPositionAndRotation(position, Quaternion.identity);
+        lootTransform.localScale = LootPrefab.transform.localScale;
         loot.gameObject.SetActive(true);
-        loot.Initialize(item, quantity);
+        loot.Initialize(item, quantity, elevation);
         return loot;
     }
     public void Release(Loot loot)
     {
         loot.CancelInvoke();
         loot.gameObject.SetActive(false);
-        loot.transform.SetParent(transform);
+        loot.transform.SetParent(transform, false);
         pool.Enqueue(loot);
     }
 

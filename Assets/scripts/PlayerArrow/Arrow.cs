@@ -17,17 +17,19 @@ public class Arrow : MonoBehaviour
     public float knockbackTime;
     public float stunTime;
     private bool hasHit;
+    private int elevationLevel;
     private void Awake()
     {
         if(sr!=null)
             normalSprite = sr.sprite;
     }
-    public void Init(Vector2 dir)
+    public void Init(Vector2 dir, int elevation = 0)
     {
         transform.localScale = Vector3.one;
         CancelInvoke();
         hasHit = false;
         direction = dir;
+        elevationLevel = elevation;
         if (sr != null)
             sr.sprite = normalSprite;
         if (rb != null)
@@ -37,8 +39,14 @@ public class Arrow : MonoBehaviour
         }
         transform.SetParent(null);
         RotateArrow();
+        WorldSpriteSorting.ApplySprite(sr, elevationLevel, transform.position.y);
         Invoke(nameof(Despawn), lifeSpawn);
     }
+    private void LateUpdate()
+    {
+        WorldSpriteSorting.ApplySprite(sr, elevationLevel, transform.position.y);
+    }
+
     private void Despawn()
     {
         if (Pool != null)
@@ -73,12 +81,20 @@ public class Arrow : MonoBehaviour
     }
     private void AttachToTarget(Transform target)
     {
-        sr.sprite=buriedSprite;
+        if (sr != null)
+            sr.sprite = buriedSprite;
+
         rb.velocity = Vector2.zero;
-        rb.isKinematic=true;
-        transform.SetParent(target);
+        rb.isKinematic = true;
+
+        Collider2D arrowCollider = GetComponent<Collider2D>();
+        if (arrowCollider != null)
+            arrowCollider.enabled = false;
+
+        transform.SetParent(target, true);
+
         float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-        transform.rotation = Quaternion.Euler(0, 0, angle+180f);
+        transform.rotation = Quaternion.Euler(0, 0, angle);
     }
 
 }

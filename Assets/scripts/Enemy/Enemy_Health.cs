@@ -83,13 +83,14 @@ public class Enemy_Health : MonoBehaviour
         OnMonsterDefeated?.Invoke(expReward);
         if (InventoryManager.Instance != null && drops != null)
         {
+            int elevation = GetComponent<Enemy_Move>()?.ElevationLevel ?? 0;
             foreach(var drop in drops)
             {
                 if (drop.item == null) continue;
                 if (UnityEngine.Random.value > drop.chance) continue;
                 int amount = UnityEngine.Random.Range(drop.minAmount, drop.maxAmount + 1);
                 Vector2 pos = (Vector2)transform.position + UnityEngine.Random.insideUnitCircle * 0.3f;
-                InventoryManager.Instance.DropLootAt(drop.item, amount, pos);
+                InventoryManager.Instance.DropLootAt(drop.item, amount, pos, elevation);
             }
         }
         if (WorldStateManager.Instance != null &&
