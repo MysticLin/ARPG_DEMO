@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -11,28 +10,27 @@ public class Player_Move : MonoBehaviour
     public Rigidbody2D rb;
     public Animator anim;
     public Player_Combat player_Combat;
-    private readonly List<int> elevationStack = new();
+    private WorldSpriteSorting spriteSorting;
     public int CurrentElevation { get; private set; }
     public void SetElevation(int level)
     {
         CurrentElevation = level;
+        spriteSorting?.Apply(CurrentElevation);
     }
-    /* public void PushElevation(int level)
-     {
-         elevationStack.Add(level);
-     }
-     public void PopElevation()
-     {
-         if(elevationStack.Count>0)
-             elevationStack.RemoveAt(elevationStack.Count-1);
-     }
-    */
     public void Awake()
     {
         if(visuals==null||visuals.Length==0)
             visuals=GetComponentsInChildren<SpriteRenderer>(true);
         if (visuals != null && visuals.Length > 0 && visuals[0]!=null)
             facingDirection = visuals[0].flipX ? -1 : 1;
+
+        spriteSorting = new WorldSpriteSorting(transform, visuals);
+        spriteSorting.Apply(CurrentElevation);
+    }
+
+    private void LateUpdate()
+    {
+        spriteSorting.Apply(CurrentElevation);
     }
     private void Update()
     {

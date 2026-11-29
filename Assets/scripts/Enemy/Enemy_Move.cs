@@ -55,7 +55,9 @@ public class Enemy_Move : MonoBehaviour
     private const float FailedTargetTolerance = 0.75f;
 
     private int facingDirection = -1;
+    private WorldSpriteSorting spriteSorting;
     public int FacingDirection => facingDirection;
+    public int ElevationLevel => elevationLevel;
     private void Awake()
     {
         if (visuals == null || visuals.Length == 0)
@@ -73,6 +75,14 @@ public class Enemy_Move : MonoBehaviour
             if (sr != null)
                 sr.flipX = true;
         }
+
+        spriteSorting = new WorldSpriteSorting(transform, visuals);
+        spriteSorting.Apply(elevationLevel);
+    }
+
+    private void LateUpdate()
+    {
+        spriteSorting.Apply(elevationLevel);
     }
     private void Start()
     {

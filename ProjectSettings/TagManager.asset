@@ -51,6 +51,12 @@ TagManager:
   - name: Characters
     uniqueID: 1322169243
     locked: 0
+  - name: Cliff
+    uniqueID: 1803336181
+    locked: 0
+  - name: UpperCharacters
+    uniqueID: 1977234917
+    locked: 0
   - name: Foreground
     uniqueID: 3534703785
     locked: 0

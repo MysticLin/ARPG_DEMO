@@ -22,6 +22,14 @@ public class InventoryManager : MonoBehaviour
     public static event Action<int> OnExperienceGained;
     [SerializeField] private LootPool lootPool;
     private Inventory inventory;
+    private static readonly Vector2[] DropOffsets =
+    {
+        new(0f, -0.35f), new(0.36f, -0.2f), new(-0.36f, -0.2f),
+        new(0.42f, 0.15f), new(-0.42f, 0.15f), new(0f, 0.43f),
+        new(0.36f, 0.47f), new(-0.36f, 0.47f)
+    };
+    private Vector2 dropOrigin;
+    private int nextDropOffset;
     public bool BackpackOpen => backpackOpen;
     public int QuickbarSlotCount=>itemSlots!=null?itemSlots.Length : 0;
     public int BackpackSlotCount => backpackSlots != null ? backpackSlots.Length : 0;
@@ -264,21 +272,44 @@ public class InventoryManager : MonoBehaviour
     {
         if (itemSO == null || quantity <= 0) return;
         if (player == null) return;
-        DropLootAt(itemSO, quantity, player.position);
+        int elevation = player.GetComponent<Player_Move>()?.CurrentElevation ?? 0;
+        DropLootAt(itemSO, quantity, player.position, elevation);
     }
-    public void DropLootAt(ItemSO itemSO,int quantity,Vector2 position)
+    public void DropLootAt(ItemSO itemSO, int quantity, Vector2 position, int elevation = 0)
     {
         if(itemSO == null || quantity <= 0)return;
+        position = FindDropPosition(position);
         if (lootPool != null)
         {
-            lootPool.Get(itemSO, quantity, position);
+            lootPool.Get(itemSO, quantity, position, elevation);
             return;
         }
         if (lootPrefab == null) return;
         Loot loot = Instantiate(lootPrefab, position, Quaternion.identity).GetComponent<Loot>();
         if(loot!=null)
-            loot.Initialize(itemSO, quantity);
+            loot.Initialize(itemSO, quantity, elevation);
     }
+
+    private Vector2 FindDropPosition(Vector2 origin)
+    {
+        if ((origin - dropOrigin).sqrMagnitude > 0.36f)
+        {
+            dropOrigin = origin;
+            nextDropOffset = 0;
+        }
+
+        int obstacles = LayerMask.GetMask("Obstacle");
+        for (int i = 0; i < DropOffsets.Length; i++)
+        {
+            Vector2 candidate = origin + DropOffsets[nextDropOffset];
+            nextDropOffset = (nextDropOffset + 1) % DropOffsets.Length;
+            if (Physics2D.Linecast(origin, candidate, obstacles).collider == null)
+                return candidate;
+        }
+
+        return origin;
+    }
+
     public void ClearInventory()
     {
         if (inventory == null) return;

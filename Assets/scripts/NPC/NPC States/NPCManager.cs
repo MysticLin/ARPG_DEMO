@@ -14,6 +14,7 @@ public class NPCManager : MonoBehaviour
     public Animator anim;
 
     private Rigidbody2D rb;
+    private WorldSpriteSorting spriteSorting;
     private bool initialized;
 
     private void Awake()
@@ -37,6 +38,14 @@ public class NPCManager : MonoBehaviour
 
         if (pathAgent == null)
             pathAgent = gameObject.AddComponent<PathAgent>();
+
+        spriteSorting = new WorldSpriteSorting(transform, GetComponentsInChildren<SpriteRenderer>(true));
+        spriteSorting.Apply(pathAgent.elevationLevel);
+    }
+
+    private void LateUpdate()
+    {
+        spriteSorting.Apply(pathAgent != null ? pathAgent.elevationLevel : 0);
     }
 
     private void Start()
