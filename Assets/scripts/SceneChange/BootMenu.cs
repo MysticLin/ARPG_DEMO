@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -11,7 +12,8 @@ public class BootMenu : MonoBehaviour
     [SerializeField] private SaveSlotsCanvas saveSlotsCanvas;
     [SerializeField] private string firstScene = "RPG";
     [SerializeField] private ConfirmDialog confirmDialog;
-
+    [SerializeField] private ApiClient api;
+    private bool startingNewGame;
     [Header("只在 Boot 隐藏的游戏 HUD")]
     [SerializeField] private GameObject[] gameplayHud;
 
@@ -21,15 +23,17 @@ public class BootMenu : MonoBehaviour
         "InventoryCanvas",
         "ExpCanvas",
         "MenuBar",
+        "StatsCanvas",
+        "SkillsCanvas",
+        "QuestCanvas",
+        "ShopCanvas",
     };
 
     private readonly List<GameObject> hiddenHud = new();
 
     private void Awake()
     {
-        // 防止场景里 Canvas 被缩成 0 后菜单完全不可见。
         transform.localScale = Vector3.one;
-
         HideGameplayHud();
     }
 
@@ -38,6 +42,8 @@ public class BootMenu : MonoBehaviour
         newGameButton.onClick.AddListener(NewGame);
         continueButton.onClick.AddListener(ContinueGame);
         quitButton.onClick.AddListener(Quit);
+        if(api==null)
+            api=FindObjectOfType<ApiClient>();
     }
 
     private void OnDestroy()
@@ -91,21 +97,158 @@ public class BootMenu : MonoBehaviour
 
     public void NewGame()
     {
-        if (SaveManager.Instance == null) return;
-        if (SaveManager.Instance.HasSaveInSlot(0))
+        if (startingNewGame) return;
+        StartCoroutine(NewGameRoutine());
+    }
+    private IEnumerator NewGameRoutine()
+    {
+        if (Session.PlayerId <= 0)
+        {
+            Debug.LogError("还没有登录");
+            yield break;
+        }
+        startingNewGame = true;
+        SaveListResponse list = null;
+        string error = null;
+        yield return api.GetSaveList(
+            Session.PlayerId,
+            result => list = result,
+            err => error = err);
+        if (error != null)
+        {
+            startingNewGame=false;
+            Debug.LogError("读取存档列表失败: " + error);
+            yield break;
+        }
+        SaveSummaryDto existing = null;
+        bool[] usedSlots = new bool[SaveManager.SlotCount];
+
+        if (list != null && list.saves != null)
+        {
+            foreach (var save in list.saves)
+            {
+                if (save.slotIndex >= 0 &&
+                    save.slotIndex < SaveManager.SlotCount)
+                {
+                    usedSlots[save.slotIndex] = true;
+                }
+
+                if (save.slotIndex == 0)
+                    existing = save;
+            }
+        }
+
+        int emptySlot = -1;
+        for (int i = 0; i < usedSlots.Length; i++)
+        {
+            if (!usedSlots[i])
+            {
+                emptySlot = i;
+                break;
+            }
+        }
+
+        if (emptySlot >= 0)
+        {
+            yield return CreateCloudSave((byte)emptySlot);
+            yield break;
+        }
+
+        if (existing == null && list != null && list.saves != null &&
+            list.saves.Length > 0)
+        {
+            existing = list.saves[0];
+        }
+
+        if (existing != null)
         {
             if (confirmDialog != null)
             {
-                confirmDialog.Show("Start a new game? Slot 1 will be overwritten.",NewGameConfirmed);
-                return;
+                confirmDialog.Show(
+                    $"开始一个新游戏？存档{existing.slotIndex + 1}将被覆盖",
+                    () => StartCoroutine(ResetCloudSave(existing)),
+                    () => startingNewGame = false);
+                yield break;
             }
+
+            yield return ResetCloudSave(existing);
+            yield break;
         }
-        NewGameConfirmed();
+
+        startingNewGame = false;
+        Debug.LogError("没有可用存档槽");
     }
-    private void NewGameConfirmed()
+    private IEnumerator CreateCloudSave(byte slotIndex)
     {
-        SaveManager.Instance.SelectSlot(0);
-        SaveManager.Instance.DeleteSlot(0);
+        CreateSaveResponse created = null;
+        string error=null;
+        yield return api.CreateSave(Session.PlayerId, slotIndex, firstScene, "Boot",
+            result => created = result,
+            err => error = err);
+        if (error != null || created == null)
+        {
+            startingNewGame=false;
+            Debug.LogError("创建云存档失败: " + error);
+            yield break;
+        }
+        Session.SaveId = created.saveId;
+        StartLocalNewGame(slotIndex);
+    }
+    private IEnumerator ResetCloudSave(SaveSummaryDto existing)
+    {
+        FullSaveRequest request = BuildDefaultSaveRequest(
+            existing.saveId,
+            (byte)existing.slotIndex);
+        string error=null;
+        yield return api.PutFullSave(
+            existing.saveId, request,
+            result =>
+            {
+                Session.SaveId = existing.saveId;
+            },
+            err => error = err);
+        if (error != null)
+        {
+            startingNewGame = false;
+            Debug.LogError("重置云存档失败: " + error);
+            yield break;
+        }
+        StartLocalNewGame((byte)existing.slotIndex);
+    }
+    private FullSaveRequest BuildDefaultSaveRequest(int saveId, byte slotIndex)
+    {
+        return new FullSaveRequest
+        {
+            save = new SaveDto
+            {
+                saveId = saveId,
+                playerId = Session.PlayerId,
+                slotIndex = slotIndex,
+                sceneName = firstScene,
+                spawnId = "Boot",
+                playerX = 0,
+                playerY = 0,
+                playerElevation = 0,
+                currentHealth = 100,
+                maxHealth = 100,
+                gold = 0,
+                playerLevel = 1,
+                experience = 0,
+                skillPoints = 0,
+                dataVersion = SaveManager.CurrentVersion,
+                savedAt = System.DateTime.Now.ToString("yyyy-MM-dd HH:mm")
+            },
+            inventory = new InventoryDto[0],
+            skills = new SkillDto[0],
+            quests = new QuestDto[0],
+            world = new WorldDto[0]
+        };
+    }
+    private void StartLocalNewGame(byte slotIndex)
+    {
+        startingNewGame = false;
+        SaveManager.Instance.SelectSlot(slotIndex);
+        SaveManager.Instance.DeleteSlot(slotIndex);
         WorldStateManager.Instance?.Clear();
         Load(firstScene, "Boot");
     }

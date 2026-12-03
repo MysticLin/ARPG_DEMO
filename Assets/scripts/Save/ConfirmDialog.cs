@@ -10,6 +10,7 @@ public class ConfirmDialog : MonoBehaviour
     [SerializeField] private Button confirmButton;
     [SerializeField] private Button cancelButton;
     private Action onConfirm;
+    private Action onCancel;
     private void Awake()
     {
         transform.localScale = Vector3.one;
@@ -18,9 +19,10 @@ public class ConfirmDialog : MonoBehaviour
         Hide();
 
     }
-    public void Show(string message,Action callback)
+    public void Show(string message,Action callback,Action cancelCallback=null)
     {
         onConfirm = callback;
+        onCancel = cancelCallback;
         messageText.text = message;
         canvasGroup.alpha = 1f;
         canvasGroup.blocksRaycasts = true;
@@ -30,13 +32,17 @@ public class ConfirmDialog : MonoBehaviour
     {
         Action callback = onConfirm;
         onConfirm = null;
+        onCancel = null;
         Hide();
         callback?.Invoke();
     }
     private void Cancel()
     {
+        Action callback=onCancel;
         onConfirm = null;
+        onCancel = null;    
         Hide();
+        callback?.Invoke();
     }
 
     private void Hide()

@@ -1,6 +1,8 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -108,6 +110,7 @@ public class SaveManager : MonoBehaviour
     ? WorldStateManager.Instance.Export()
     : new List<SceneWorldState>();
         File.WriteAllText(SavePath(slot),JsonUtility.ToJson(Data,true));
+        StartCoroutine(UploadCloud(Data));
         if (slot == CurrentSlot)
             Data = Data;
         Debug.Log($"Saved:{SavePath(slot)}");
@@ -130,6 +133,20 @@ public class SaveManager : MonoBehaviour
     {
         SelectSlot(slot);
         if (Data == null) return;
+        RequestApplyAfterLoad();
+        if (SceneLoader.Instance != null)
+            SceneLoader.Instance.LoadScene(Data.sceneName, Data.spwanId);
+        else
+            SceneManager.LoadScene(Data.sceneName);
+    }
+    public void LoadFromCloud(int slot,SaveData data)
+    {
+        if (data == null)
+            return;
+        CurrentSlot = Mathf.Clamp(slot, 0, SlotCount - 1);
+        Data=data;
+        File.WriteAllText(SavePath(CurrentSlot),
+            JsonUtility.ToJson(Data, true));
         RequestApplyAfterLoad();
         if (SceneLoader.Instance != null)
             SceneLoader.Instance.LoadScene(Data.sceneName, Data.spwanId);
@@ -264,5 +281,23 @@ public class SaveManager : MonoBehaviour
             Data = null;
             applyOnNextLoad=false;
         }
+    }
+    private IEnumerator UploadCloud(SaveData data)
+    {
+        if(data==null||Session.SaveId<=0)
+            yield break;
+        ApiClient api = FindObjectOfType<ApiClient>();
+        FullSaveRequest request = CloudSaveMapper.ToFullSaveRequest(data);
+        yield return api.PutFullSave(
+            Session.SaveId,
+            request,
+            result =>
+            {
+                Debug.Log("云存档上传成功: " + result.message);
+            },
+            error =>
+            {
+                Debug.LogError("云存档上传失败: " + error);
+            });
     }
 }

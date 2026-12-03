@@ -1,3 +1,10 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Data;
+using System.Runtime.InteropServices.WindowsRuntime;
+using System.Xml.Schema;
+using UnityEditor;
 using UnityEngine;
 
 public class SaveSlotsCanvas : MonoBehaviour
@@ -5,6 +12,7 @@ public class SaveSlotsCanvas : MonoBehaviour
     [SerializeField] private SaveSlotUI[] slots;
     [SerializeField] private GameObject bootMenuCanvas;
     [SerializeField] private ConfirmDialog confirmDialog;
+    [SerializeField] private ApiClient api;
     private bool bound;
     private void Awake()
     {
@@ -16,6 +24,7 @@ public class SaveSlotsCanvas : MonoBehaviour
             return;
         BindSlots();
         RefreshAll();
+        StartCoroutine(LoadCloudSaves());
     }
     public void Show()
     {
@@ -78,6 +87,47 @@ public class SaveSlotsCanvas : MonoBehaviour
         else
             UnityEngine.SceneManagement.SceneManager.LoadScene("RPG");
     }
+    public void OnCloudSlotClicked(int slot)
+    {
+        if (slots == null || slot < 0 || slot >= slots.Length) return;
+        SaveSummaryDto summary = slots[slot].CloudSave;
+        if (summary == null) return;
+        StartCoroutine(LoadCloudSave(summary));
+    }
+    public void RequestDeleteCloud(int slot)
+    {
+        if(slots==null||slot<0||slot>=slots.Length)
+            return;
+        SaveSummaryDto summary = slots[slot].CloudSave;
+        if(summary==null)return;
+        if (confirmDialog != null)
+        {
+            confirmDialog.Show("删除这个云存档?", () => StartCoroutine(DeleteCloudSave(summary)));
+            return;
+        }
+        StartCoroutine(DeleteCloudSave(summary));
+    }
+    private IEnumerator LoadCloudSave(SaveSummaryDto summary)
+    {
+        if(api==null)api=FindObjectOfType<ApiClient>();
+        yield return api.GetFullSave(summary.saveId, full =>
+        {
+            SaveData data = CloudSaveMapper.ToSaveData(full);
+            if (data == null)
+            {
+                Debug.LogError("云存档转换失败");
+                return;
+            }
+            RestoreBootHud();
+            Session.SaveId=summary.saveId;
+            SaveManager.Instance.LoadFromCloud(summary.slotIndex, data);
+        },
+        error =>
+        {
+            Debug.LogError("读取云存档失败: " + error);
+        });
+
+    }
 
     private void RestoreBootHud()
     {
@@ -86,5 +136,46 @@ public class SaveSlotsCanvas : MonoBehaviour
             : FindObjectOfType<BootMenu>(true);
 
         bootMenu?.RestoreForGameplay();
+    }
+    private IEnumerator LoadCloudSaves()
+    {
+        if (api == null)
+            api = FindObjectOfType<ApiClient>();
+        if(api==null||Session.PlayerId<=0)
+            yield break;
+        yield return api.GetSaveList(Session.PlayerId, list =>
+        {
+            var bySlot = new Dictionary<int, SaveSummaryDto>();
+            if (list.saves != null)
+            {
+                foreach (var save in list.saves)
+                    bySlot[save.slotIndex] = save;
+            }
+            for (int i = 0; i < slots.Length; i++)
+            {
+                bySlot.TryGetValue(i, out var save);
+                slots[i].SetCloudSave(save);
+            }
+        },
+        error =>
+        {
+            Debug.LogError("读取云存档列表失败: " + error);
+        });
+    }
+    private IEnumerator DeleteCloudSave(SaveSummaryDto summary)
+    {
+        if(api==null)
+            api = FindObjectOfType<ApiClient>();
+        yield return api.DeleteSave(summary.saveId, result =>
+        {
+            Debug.Log("云存档删除成功: " + result.message);
+            if (Session.SaveId == summary.saveId)
+                Session.SaveId = 0;
+            StartCoroutine(LoadCloudSaves());
+        },
+        error =>
+        {
+            Debug.LogError("云存档删除失败: " + error);
+        });
     }
 }

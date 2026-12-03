@@ -15,6 +15,8 @@ public class ExpManager : MonoBehaviour
     public static event Action<int> OnLevelUp;
     private void Start()
     {
+        if (level <= 0)
+            level = 1;
         UpdateUI();
     }
     private void Update()
@@ -58,7 +60,7 @@ public class ExpManager : MonoBehaviour
     }
     public void RestoreProgression(int savedLevel,int savedCurrentExp,int savedExpToLevel)
     {
-        level = Mathf.Max(0, savedLevel);
+        level = Mathf.Max(1, savedLevel);
         currentExp = Mathf.Max(0, savedCurrentExp);
         expToLevel = Mathf.Max(1, savedExpToLevel);
         UpdateUI();
