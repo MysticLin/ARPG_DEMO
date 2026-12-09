@@ -1,10 +1,5 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Data;
-using System.Runtime.InteropServices.WindowsRuntime;
-using System.Xml.Schema;
-using UnityEditor;
 using UnityEngine;
 
 public class SaveSlotsCanvas : MonoBehaviour
