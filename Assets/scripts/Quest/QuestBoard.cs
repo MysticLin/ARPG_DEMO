@@ -1,7 +1,3 @@
-using Cinemachine;
-using System.Collections;
-using System.Collections.Generic;
-using System.Threading;
 using UnityEngine;
 
 public class QuestBoard : MonoBehaviour
@@ -12,6 +8,9 @@ public class QuestBoard : MonoBehaviour
 
     private void Update()
     {
+        if (QuestLogUI.IsOpen) return;
+        if (PauseService.Instance != null && PauseService.Instance.IsPaused) return;
+        if (DialogueManager.IsDialogueActive) return;
         if (playerInRange && Input.GetButtonDown("Interact"))
         {
             bool canTurnIn = questToTurnIn != null && QuestEvents.IsQuestComplete?.Invoke(questToTurnIn)==true;

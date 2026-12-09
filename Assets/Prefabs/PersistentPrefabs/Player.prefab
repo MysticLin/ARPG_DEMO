@@ -71,6 +71,7 @@ Transform:
   m_Children:
   - {fileID: 4336935601682483149}
   - {fileID: 9099820354987935629}
+  - {fileID: 7574259742166929248}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!212 &2101561866486070047
@@ -111,8 +112,8 @@ SpriteRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
+  m_SortingLayerID: 1322169243
+  m_SortingLayer: 3
   m_SortingOrder: 0
   m_Sprite: {fileID: 1346816312, guid: 9d5ff67fb5a926e4fb46b6f36d5da11a, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -148,8 +149,8 @@ Rigidbody2D:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_Interpolate: 0
-  m_SleepingMode: 1
+  m_Interpolate: 1
+  m_SleepingMode: 0
   m_CollisionDetection: 0
   m_Constraints: 4
 --- !u!70 &5042550927257650873
@@ -199,10 +200,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 343236d39e6b0794e89a2a086b99df5c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  visuals:
+  - {fileID: 2101561866486070047}
   facingDirection: 1
   rb: {fileID: 6192610873344217643}
   anim: {fileID: 9183011277307914947}
-  isShooting: 0
   player_Combat: {fileID: 275775630849408242}
 --- !u!95 &9183011277307914947
 Animator:
@@ -237,8 +239,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e398a5fff01ca844ba6f8e5f2cdd6941, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  healthText: {fileID: 0}
   HealthAnim: {fileID: 0}
+  InvincibleTime: 1
+  DeadCanvas: {fileID: 0}
+  move: {fileID: 6644370159613050067}
+  combat: {fileID: 275775630849408242}
+  bow: {fileID: 73722191184431914}
+  col: {fileID: 5042550927257650873}
+  rb: {fileID: 6192610873344217643}
+  playerRenderers: []
+  deathEffectPrefab: {fileID: 5584947934338900934, guid: 56c091941f52b78468e860c18a32d77e, type: 3}
+  anim: {fileID: 9183011277307914947}
+  deadAnimTime: 0.6
+  boneLifeTime: 1
 --- !u!114 &275775630849408242
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -246,7 +259,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5247998528982003101}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 31d44aad5584c8e4fa8f17539781e8e9, type: 3}
   m_Name: 
@@ -257,6 +270,7 @@ MonoBehaviour:
     m_Bits: 64
   anim: {fileID: 9183011277307914947}
   cooldown: 2
+  playerMove: {fileID: 0}
 --- !u!114 &73722191184431914
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -275,6 +289,8 @@ MonoBehaviour:
   shootCooldown: 0.5
   shootTimer: 0
   anim: {fileID: 9183011277307914947}
+  maxShootTime: 2
+  arrowPool: {fileID: 2434235774311627573}
 --- !u!114 &2652994464927168364
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -320,3 +336,49 @@ Transform:
   m_Children: []
   m_Father: {fileID: 6647453913920670147}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &8496027787367179345
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7574259742166929248}
+  - component: {fileID: 2434235774311627573}
+  m_Layer: 3
+  m_Name: ArrowPool
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7574259742166929248
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8496027787367179345}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6647453913920670147}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2434235774311627573
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8496027787367179345}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e28877caf17469649a763347b35bba89, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  arrowPrefab: {fileID: 5423320143482624818, guid: 9c259816e316aef4ead49039ab95986b, type: 3}
+  initialSize: 10

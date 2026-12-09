@@ -1,6 +1,4 @@
-using System.Collections;
 using System.Collections.Generic;
-using System.Globalization;
 using UnityEngine;
 [CreateAssetMenu(fileName ="DialogueSO",menuName ="Dialogue/DialogueNode")]
 public class DialogueSO : ScriptableObject
@@ -13,6 +11,8 @@ public class DialogueSO : ScriptableObject
     public QuestSO[] requiredCompletedQuests;
     [Header("任务提交（可选择）")]
     public QuestSO turnInQuestOnEnd;
+    [Header("限制任务重复提交(可选)")]
+    public QuestSO forbiddenQuest;
 
     [Header("对话要求（可选择）")]
     public ActorSO[] requiredNPCs;
@@ -24,40 +24,50 @@ public class DialogueSO : ScriptableObject
 
     public bool IsConditionMet()
     {
-        if (requiredNPCs.Length > 0)
+        if (GameManager.Instance == null) return false;
+        if (requiredNPCs!= null&&requiredNPCs.Length > 0 )
         {
+            if(GameManager.Instance.DialogueHistoryTracker==null)return false;
             foreach(var npc in requiredNPCs)
             {
+                if (npc == null) continue;
                 if(!GameManager.Instance.DialogueHistoryTracker.HasSpokenWith(npc))
                     return false;
             }
         }
-        if (requiredLocations.Length > 0)
+        if (requiredLocations!=null&&requiredLocations.Length > 0)
         {
+            if (GameManager.Instance.LocatioHistroyTracker == null) return false;
             foreach (var location in requiredLocations)
             {
+                if (location == null) continue;
                 if(!GameManager.Instance.LocatioHistroyTracker.HasVisited(location))
                     return false;
             }
         }
-        if (requiredItems.Length > 0)
+        if (requiredItems != null&&requiredItems.Length > 0)
         {
+            if (InventoryManager.Instance == null) return false;
             foreach(var item in requiredItems)
             {
+                if (item == null) continue;
                 if(!InventoryManager.Instance.HasItem(item))
                     return false;
             }
         }
         if (requiredCompletedQuests != null && requiredCompletedQuests.Length > 0)
         {
+            if (QuestManager.Instance == null) return false;
             foreach (var quest in requiredCompletedQuests)
             {
-                if (!QuestManager.Instance.IsQuestComplete(quest))
-                {
+                if(quest==null)continue;
+                if (!QuestManager.Instance.GetCompleteQuest(quest))
                     return false;
-                }
             }
         }
+        if (forbiddenQuest != null && QuestManager.Instance != null && (QuestManager.Instance.IsQuestAccepted(forbiddenQuest) ||
+            QuestManager.Instance.GetCompleteQuest(forbiddenQuest)))
+            return false;
         return true;
     }
 }
@@ -72,5 +82,4 @@ public class DialogueOption
 {
     public string optionText;
     public DialogueSO nextDialogue;
-    public QuestSO offerQuest;
 }

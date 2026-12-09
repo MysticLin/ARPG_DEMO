@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -17,6 +15,8 @@ public class ExpManager : MonoBehaviour
     public static event Action<int> OnLevelUp;
     private void Start()
     {
+        if (level <= 0)
+            level = 1;
         UpdateUI();
     }
     private void Update()
@@ -57,5 +57,12 @@ public class ExpManager : MonoBehaviour
         expSlider.maxValue = expToLevel;
         expSlider.value = currentExp;
         currentLevelText.text = "Level:" + level;
+    }
+    public void RestoreProgression(int savedLevel,int savedCurrentExp,int savedExpToLevel)
+    {
+        level = Mathf.Max(1, savedLevel);
+        currentExp = Mathf.Max(0, savedCurrentExp);
+        expToLevel = Mathf.Max(1, savedExpToLevel);
+        UpdateUI();
     }
 }

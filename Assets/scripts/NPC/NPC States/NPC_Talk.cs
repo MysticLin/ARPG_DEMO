@@ -1,10 +1,5 @@
-using System.Collections;
 using System.Collections.Generic;
-using System.Net.NetworkInformation;
-using System.Runtime.InteropServices;
-using Unity.Collections;
 using UnityEngine;
-using UnityEngine.UIElements;
 
 public class NPC_Talk : MonoBehaviour
 {
@@ -40,39 +35,41 @@ public class NPC_Talk : MonoBehaviour
     }
     private void Update()
     {
+        if (QuestLogUI.IsOpen) return;
+        if (GameManager.Instance == null || GameManager.Instance.DialogueManager == null) return;
+        if (PauseService.Instance != null && PauseService.Instance.IsPaused) return;
+        if (DialogueManager.IsDialogueActive) return;
         if (Input.GetButtonDown("Interact"))
-        {
-            if (GameManager.Instance.DialogueManager.isDialogueActive)
-                GameManager.Instance.DialogueManager.AdvanceDialogue();
-            else
-            {
+        { 
                 if (GameManager.Instance.DialogueManager.CanStartDialogue())
                 {
                     CheckForNewConversation();
+                    if (currentConversation == null) return;
                     GameManager.Instance.DialogueManager.StartDialogue(currentConversation);
                 }
-            }
         }
     }
     private void CheckForNewConversation()
     {
+        currentConversation = null;
+        if (conversations == null) return;
         for(int i = 0; i < conversations.Count; i++)
         {
             var convo = conversations[i];
-            if (convo != null && convo.IsConditionMet())
-            {
-                currentConversation=convo;
-                if(convo.removeAfterPlay)
+            if (convo == null || !convo.IsConditionMet()) continue;
+            if (convo.offerQuestOnEnd != null && QuestManager.Instance != null && (QuestManager.Instance.IsQuestAccepted(convo.offerQuestOnEnd) || QuestManager.Instance.GetCompleteQuest(convo.offerQuestOnEnd)))
+                continue;
+            if(convo.turnInQuestOnEnd!=null&&(QuestManager.Instance==null||!QuestManager.Instance.IsQuestComplete(convo.turnInQuestOnEnd)))
+                continue ;
+            currentConversation = convo;
+            if(convo.removeAfterPlay)
                 conversations.RemoveAt(i);
-                if (convo.removeTheseOnplay != null && convo.removeTheseOnplay.Count > 0)
-                {
-                    foreach(var toRemove in convo.removeTheseOnplay)
-                    {
-                        conversations.Remove(toRemove);
-                    }
-                }
-                break;
+            if (convo.removeTheseOnplay != null && convo.removeTheseOnplay.Count > 0)
+            {
+                foreach(var toRemove in convo.removeTheseOnplay)
+                    conversations.Remove(toRemove);
             }
+            break;
         }
     }
     private void OnQuestAccepted_RemoveOfferings(QuestSO acceptedQuest)
