@@ -46,6 +46,11 @@ public class SaveManager : MonoBehaviour
     }
     public void Save(int slot)
     {
+        if (slot != CurrentSlot)
+        {
+            Debug.LogWarning($"Save({slot})与当前槽{CurrentSlot}不一致");
+            return;
+        }
         GameObject player = GameObject.FindWithTag("Player");
         StatsManager stats = StatsManager.Instance;
         InventoryManager inventory= InventoryManager.Instance;
@@ -118,6 +123,10 @@ public class SaveManager : MonoBehaviour
     {
        SaveData data=ReadSlot(slot);
         return data != null;
+    }
+    public bool HasSaveFile(int slot)
+    {
+        return slot>=0&&slot<SlotCount&&File.Exists(SavePath(slot));
     }
     public void SelectSlot(int slot)
     {
@@ -283,7 +292,7 @@ public class SaveManager : MonoBehaviour
     }
     private IEnumerator UploadCloud(SaveData data)
     {
-        if(data==null||Session.SaveId<=0)
+        if(data==null||Session.SaveId<=0||Session.PlayerId<=0)
             yield break;
         ApiClient api = FindObjectOfType<ApiClient>();
         FullSaveRequest request = CloudSaveMapper.ToFullSaveRequest(data);

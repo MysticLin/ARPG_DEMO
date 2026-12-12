@@ -5,9 +5,9 @@ using UnityEngine;
 
 public static class BuildRelease
 {
-    private const string OutputPath = @"D:\RPG\Builds\Release_v0.3\RPG.exe";
+    private const string OutputPath = @"D:\RPG\Builds\Release_v1.0.1\RPG.exe";
 
-    [MenuItem("Build/Build Release v0.3")]
+    [MenuItem("Build/Build Release v1.0.1")]
     public static void BuildFromMenu()
     {
         Build();

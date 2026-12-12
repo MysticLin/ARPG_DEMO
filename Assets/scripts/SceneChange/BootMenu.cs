@@ -102,9 +102,9 @@ public class BootMenu : MonoBehaviour
     }
     private IEnumerator NewGameRoutine()
     {
-        if (Session.PlayerId <= 0)
+        if (Session.PlayerId <= 0||api==null)
         {
-            Debug.LogError("还没有登录");
+            StartLocalNewGameFlow();
             yield break;
         }
         startingNewGame = true;
@@ -116,6 +116,23 @@ public class BootMenu : MonoBehaviour
             err => error = err);
         if (error != null)
         {
+            if (IsNetworkError(error))
+            {
+                Debug.LogWarning("云存档不可达: " + error);
+                startingNewGame=false;
+                if (confirmDialog != null)
+                {
+                    confirmDialog.Show(
+                        "云存档不可用。改用本地存档开始游戏？之后可能覆盖云端同槽位",
+                        () => StartLocalNewGameFlow(),
+                        () => startingNewGame = false);
+                }
+                else
+                {
+                    StartLocalNewGameFlow();
+                }
+                yield break;
+            }
             startingNewGame=false;
             Debug.LogError("读取存档列表失败: " + error);
             yield break;
@@ -243,6 +260,50 @@ public class BootMenu : MonoBehaviour
             quests = new QuestDto[0],
             world = new WorldDto[0]
         };
+    }
+    private static bool IsNetworkError(string error)
+    {
+        if(string.IsNullOrEmpty(error))return false;
+        string text=error.ToLowerInvariant();
+        return text.Contains("cannot connect") ||
+               text.Contains("could not resolve") ||
+               text.Contains("timed out") ||
+               text.Contains("timeout") ||
+               text.Contains("connection refused") ||
+               text.Contains("network is unreachable");
+    }
+    private void StartLocalNewGameFlow()
+    {
+        if(startingNewGame)return;
+        if (SaveManager.Instance == null)
+        {
+            Debug.Log("SaveManager未找到，无法开始本地新游戏");
+            return;
+        }
+        startingNewGame = true;
+        for(int i = 0; i < SaveManager.SlotCount; i++)
+        {
+            if (!SaveManager.Instance.HasSaveFile(i))
+            {
+                Session.SaveId = 0;
+                StartLocalNewGame((byte)i); 
+                return;
+            }
+        }
+        if (confirmDialog != null)
+        {
+            confirmDialog.Show(
+                "存档已满，是否开启一个新游戏？存档1会被覆盖",
+                () =>
+                {
+                    Session.SaveId = 0;
+                    StartLocalNewGame(0);
+                },
+                () => startingNewGame = false);
+            return;
+        }
+        startingNewGame=false;
+        Debug.LogError("本地存档已满，且没有确认弹窗可用");
     }
     private void StartLocalNewGame(byte slotIndex)
     {

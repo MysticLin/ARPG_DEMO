@@ -48,6 +48,12 @@ public class SaveSlotsCanvas : MonoBehaviour
         for(int i = 0; i < slots.Length; i++) 
             slots[i].Refresh();
     }
+    private void ResetSlotsToLocal()
+    {
+        if (slots == null) return;
+        for(int i=0;i<slots.Length;i++)
+            slots[i].ResetToLocal();
+    }
     public void RequestDelete(int slot)
     {
         if (SaveManager.Instance == null || !SaveManager.Instance.HasSaveInSlot(slot))
@@ -67,8 +73,15 @@ public class SaveSlotsCanvas : MonoBehaviour
     public void OnslotClicked(int slot)
     {
         if (SaveManager.Instance == null) return;
-
+        //有文件读不出来时候不删档、不新建，提示
+        if(SaveManager.Instance.HasSaveFile(slot)&&
+            !SaveManager.Instance.HasSaveInSlot(slot))
+        {
+            Debug.LogError($"存档槽{slot + 1}版本不兼容或已损毁，没做出修改");
+            return;
+        }
         RestoreBootHud();
+        Session.SaveId = 0;
 
         if (SaveManager.Instance.HasSaveInSlot(slot))
         {
@@ -136,8 +149,11 @@ public class SaveSlotsCanvas : MonoBehaviour
     {
         if (api == null)
             api = FindObjectOfType<ApiClient>();
-        if(api==null||Session.PlayerId<=0)
+        if (api == null || Session.PlayerId <= 0)
+        {
+            ResetSlotsToLocal();
             yield break;
+        }
         yield return api.GetSaveList(Session.PlayerId, list =>
         {
             var bySlot = new Dictionary<int, SaveSummaryDto>();
@@ -155,6 +171,7 @@ public class SaveSlotsCanvas : MonoBehaviour
         error =>
         {
             Debug.LogError("读取云存档列表失败: " + error);
+            ResetSlotsToLocal();
         });
     }
     private IEnumerator DeleteCloudSave(SaveSummaryDto summary)

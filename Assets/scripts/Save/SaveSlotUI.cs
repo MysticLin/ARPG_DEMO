@@ -1,5 +1,4 @@
 using System;
-using System.Runtime.InteropServices.WindowsRuntime;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -41,6 +40,12 @@ public class SaveSlotUI : MonoBehaviour,IPointerClickHandler
     {
         cloudSave = save;
         cloudMode = true;
+        Refresh();
+    }
+    public void ResetToLocal()
+    {
+        cloudSave=null;
+        cloudMode=false;
         Refresh();
     }
     public void Refresh()
