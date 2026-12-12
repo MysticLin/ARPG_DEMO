@@ -14435,7 +14435,7 @@ Tilemap:
       - {fileID: 1918118726, guid: 8099ae108cee5d4428b67079aff17102, type: 3}
       - {fileID: 227063549, guid: 8099ae108cee5d4428b67079aff17102, type: 3}
       - {fileID: -1303394848, guid: 8099ae108cee5d4428b67079aff17102, type: 3}
-      m_AnimationSpeed: 5
+      m_AnimationSpeed: 5.0000005
       m_AnimationTimeOffset: 0
       m_Flags: 0
   - first: {x: 1, y: -5, z: 0}
@@ -14523,7 +14523,7 @@ Tilemap:
       - {fileID: 913599360, guid: 8099ae108cee5d4428b67079aff17102, type: 3}
       - {fileID: -170443209, guid: 8099ae108cee5d4428b67079aff17102, type: 3}
       - {fileID: 1043993206, guid: 8099ae108cee5d4428b67079aff17102, type: 3}
-      m_AnimationSpeed: 5
+      m_AnimationSpeed: 5.0000005
       m_AnimationTimeOffset: 0
       m_Flags: 0
   - first: {x: 13, y: -2, z: 0}
@@ -14688,7 +14688,7 @@ Tilemap:
       - {fileID: -232275638, guid: 8099ae108cee5d4428b67079aff17102, type: 3}
       - {fileID: 1701670801, guid: 8099ae108cee5d4428b67079aff17102, type: 3}
       - {fileID: -1715342715, guid: 8099ae108cee5d4428b67079aff17102, type: 3}
-      m_AnimationSpeed: 5.0000005
+      m_AnimationSpeed: 5
       m_AnimationTimeOffset: 0
       m_Flags: 0
   - first: {x: 12, y: 10, z: 0}
@@ -14732,7 +14732,7 @@ Tilemap:
       - {fileID: 1168063705, guid: 8099ae108cee5d4428b67079aff17102, type: 3}
       - {fileID: 1091728717, guid: 8099ae108cee5d4428b67079aff17102, type: 3}
       - {fileID: -1571821400, guid: 8099ae108cee5d4428b67079aff17102, type: 3}
-      m_AnimationSpeed: 5.0000005
+      m_AnimationSpeed: 5
       m_AnimationTimeOffset: 0
       m_Flags: 0
   - first: {x: 12, y: 11, z: 0}
@@ -14798,7 +14798,7 @@ Tilemap:
       - {fileID: 1168063705, guid: 8099ae108cee5d4428b67079aff17102, type: 3}
       - {fileID: 1091728717, guid: 8099ae108cee5d4428b67079aff17102, type: 3}
       - {fileID: -1571821400, guid: 8099ae108cee5d4428b67079aff17102, type: 3}
-      m_AnimationSpeed: 5
+      m_AnimationSpeed: 5.0000005
       m_AnimationTimeOffset: 0
       m_Flags: 0
   - first: {x: -9, y: 14, z: 0}
@@ -15003,10 +15003,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1405200012}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -96.343506, y: -53.338867}
-  m_SizeDelta: {x: 2106.687, y: 1182.6777}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &596373981
 GameObject:
@@ -22681,7 +22681,7 @@ Tilemap:
       - {fileID: 276198043, guid: c6164a45e30c9bb4782bb8c31321370a, type: 3}
       - {fileID: -2075813913, guid: c6164a45e30c9bb4782bb8c31321370a, type: 3}
       - {fileID: -1759915970, guid: c6164a45e30c9bb4782bb8c31321370a, type: 3}
-      m_AnimationSpeed: 5.0000005
+      m_AnimationSpeed: 5
       m_AnimationTimeOffset: 0
       m_Flags: 0
   - first: {x: 5, y: -18, z: 0}
@@ -22951,7 +22951,7 @@ Tilemap:
       - {fileID: 2110535841, guid: c6164a45e30c9bb4782bb8c31321370a, type: 3}
       - {fileID: 745505285, guid: c6164a45e30c9bb4782bb8c31321370a, type: 3}
       - {fileID: -890529843, guid: c6164a45e30c9bb4782bb8c31321370a, type: 3}
-      m_AnimationSpeed: 5.0000005
+      m_AnimationSpeed: 5
       m_AnimationTimeOffset: 0
       m_Flags: 0
   - first: {x: 24, y: -7, z: 0}
@@ -23206,7 +23206,7 @@ Tilemap:
       - {fileID: 1856113771, guid: c6164a45e30c9bb4782bb8c31321370a, type: 3}
       - {fileID: -970808443, guid: c6164a45e30c9bb4782bb8c31321370a, type: 3}
       - {fileID: -826665481, guid: c6164a45e30c9bb4782bb8c31321370a, type: 3}
-      m_AnimationSpeed: 5.0000005
+      m_AnimationSpeed: 5
       m_AnimationTimeOffset: 0
       m_Flags: 0
   - first: {x: 23, y: 10, z: 0}
@@ -23311,7 +23311,7 @@ Tilemap:
       - {fileID: 2110535841, guid: c6164a45e30c9bb4782bb8c31321370a, type: 3}
       - {fileID: 745505285, guid: c6164a45e30c9bb4782bb8c31321370a, type: 3}
       - {fileID: -890529843, guid: c6164a45e30c9bb4782bb8c31321370a, type: 3}
-      m_AnimationSpeed: 5.0000005
+      m_AnimationSpeed: 5
       m_AnimationTimeOffset: 0
       m_Flags: 0
   - first: {x: -14, y: 20, z: 0}
