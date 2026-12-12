@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.IO;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -14,7 +13,12 @@ public class SaveManager : MonoBehaviour
     public int CurrentSlot { get; private set; }
     private bool applyOnNextLoad;
     public bool HasSave => Data != null;
-    private string SavePath(int slot) => Path.Combine(Application.persistentDataPath, $"save_{slot}.json");
+    private LocalSaveStore localStore;
+    private LocalSaveStore LocalStore =>
+        localStore ??= new LocalSaveStore(Application.persistentDataPath,
+            CurrentVersion, SlotCount,
+            data=>JsonUtility.ToJson(data,true),
+            json=>JsonUtility.FromJson<SaveData>(json));
     [SerializeField] private ItemDatabase itemDatabase;
     private void Awake()
     {
@@ -73,7 +77,7 @@ public class SaveManager : MonoBehaviour
             version = CurrentVersion,
             hasSlotIndex = true
         };
-        Data.savedAt = System.DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+        Data.savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
         Data.items = new List<ItemSaveEntry>();
         for(int i = 0; i < inventory.SlotCount; i++)
         {
@@ -113,11 +117,11 @@ public class SaveManager : MonoBehaviour
         Data.worldStates = WorldStateManager.Instance != null
     ? WorldStateManager.Instance.Export()
     : new List<SceneWorldState>();
-        File.WriteAllText(SavePath(slot),JsonUtility.ToJson(Data,true));
+        LocalStore.Write(slot, Data);
         StartCoroutine(UploadCloud(Data));
         if (slot == CurrentSlot)
             Data = Data;
-        Debug.Log($"Saved:{SavePath(slot)}");
+        Debug.Log($"Saved:{LocalStore.PathFor(slot)}");
     }
     public bool HasSaveInSlot(int slot)
     {
@@ -126,7 +130,7 @@ public class SaveManager : MonoBehaviour
     }
     public bool HasSaveFile(int slot)
     {
-        return slot>=0&&slot<SlotCount&&File.Exists(SavePath(slot));
+        return LocalStore.Exists(slot);
     }
     public void SelectSlot(int slot)
     {
@@ -153,8 +157,7 @@ public class SaveManager : MonoBehaviour
             return;
         CurrentSlot = Mathf.Clamp(slot, 0, SlotCount - 1);
         Data=data;
-        File.WriteAllText(SavePath(CurrentSlot),
-            JsonUtility.ToJson(Data, true));
+        LocalStore.Write(CurrentSlot, Data);
         RequestApplyAfterLoad();
         if (SceneLoader.Instance != null)
             SceneLoader.Instance.LoadScene(Data.sceneName, Data.spwanId);
@@ -253,28 +256,13 @@ public class SaveManager : MonoBehaviour
     {
         Save();
     }
-    public SaveData ReadSlot(int slot)
+   public SaveData ReadSlot(int slot)
     {
-        if(slot<0||slot>=SlotCount) return null;
-        string path = SavePath(slot);
-        if(!File.Exists(path))return null;
-        SaveData data=JsonUtility.FromJson<SaveData>(File.ReadAllText(path));
-        return data!=null&&data.version==CurrentVersion?data:null;
+        return LocalStore.Read(slot);
     }
     private void LoadFile(int slot)
     {
-        if (!File.Exists(SavePath(slot)))
-        {
-            Data = null;
-            return;
-        }
-        SaveData loaded = JsonUtility.FromJson<SaveData>(File.ReadAllText(SavePath(slot)));
-        if (loaded == null || loaded.version != CurrentVersion)
-        {
-            Data = null;
-            return;
-        }
-        Data = loaded;
+        Data=LocalStore.Read(slot);
     }
     public void DeleteSave()
     {
@@ -282,8 +270,7 @@ public class SaveManager : MonoBehaviour
     }
     public void DeleteSlot(int slot)
     {
-        if(File.Exists(SavePath(slot)))
-            File.Delete(SavePath(slot));
+        LocalStore.Delete(slot);
         if(slot==CurrentSlot)
         {
             Data = null;
@@ -295,6 +282,7 @@ public class SaveManager : MonoBehaviour
         if(data==null||Session.SaveId<=0||Session.PlayerId<=0)
             yield break;
         ApiClient api = FindObjectOfType<ApiClient>();
+        if(api==null)yield break;
         FullSaveRequest request = CloudSaveMapper.ToFullSaveRequest(data);
         yield return api.PutFullSave(
             Session.SaveId,
